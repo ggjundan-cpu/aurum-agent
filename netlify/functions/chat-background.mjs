@@ -39,10 +39,10 @@ export default async (req) => {
 
   // Proyek yang sudah berjalan (pin ada) TIDAK pernah pindah akun. Hanya retry di akun yang sama.
   // Pindah akun hanya boleh di awal, sebelum ada panggilan yang berhasil.
-  async function ask(messages, stage) {
+  async function ask(messages, stage, step) {
     if (pin !== null) {
       for (let i = 0; i < 5; i++) {
-        await put({ status: "working", stage: `${stage} (akun ${pin + 1}, percobaan ${i + 1})`, pin });
+        await put({ status: "working", step, stage: `${stage} (akun ${pin + 1}, percobaan ${i + 1})`, detail: `akun ${pin + 1}, percobaan ${i + 1}`, pin });
         const r = await call(keys[pin], model, messages);
         if (r.ok) return r.text;
         if (!RETRY.includes(r.status)) throw new Error("Error API " + r.status);
@@ -52,7 +52,7 @@ export default async (req) => {
     }
     for (let round = 0; round < 4; round++) {
       for (let k = 0; k < keys.length; k++) {
-        await put({ status: "working", stage: `${stage} (mencoba akun ${k + 1})`, pin: null });
+        await put({ status: "working", step, stage: `${stage} (mencoba akun ${k + 1})`, detail: round ? `mencoba akun ${k + 1}, percobaan ${round + 1}` : `mencoba akun ${k + 1}`, pin: null });
         const r = await call(keys[k], model, messages);
         if (r.ok) { pin = k; return r.text; }
       }
@@ -62,12 +62,13 @@ export default async (req) => {
   }
 
   try {
-    let text = await ask(base, "Menyusun jawaban");
+    await put({ status: "working", step: "write", stage: "Memahami permintaan", detail: "Memahami permintaan", pin });
+    let text = await ask(base, "Menyusun jawaban", "write");
     if (mode === "deep") {
       text = await ask(
         [...base, { role: "assistant", content: text },
           { role: "user", content: "Audit jawabanmu: cari kekeliruan, hal yang kurang, dan ide yang bisa ditingkatkan. Tulis versi final yang lebih baik tanpa menyebut proses audit ini." }],
-        "Mengaudit dan menyempurnakan");
+        "Mengaudit dan menyempurnakan", "audit");
     }
     await put({ status: "done", text, pin, model });
   } catch (e) {
