@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1824">
+<title>Aurum Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#e8c27a;--cream:#f5ecdd;--mute:#c9bda8;--glass:rgba(40,33,54,.5);--line:rgba(232,194,122,.28);--pad:22px;--top:64px;--dock:92px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#1b1824;color:var(--cream);font:400 16px/1.65 Manrope,system-ui,sans-serif}
+h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:700;line-height:1.08}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* latar */
+.fallback{position:fixed;inset:0;z-index:-4;background:radial-gradient(1000px 700px at 12% 0%,#5a3d5e,transparent),radial-gradient(900px 600px at 95% 100%,#2c4a66,transparent),#1b1824}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;filter:saturate(1.15) brightness(.9)}
+.shade{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(24,20,34,.15),rgba(24,20,34,.6));transition:background 1s}
+#dust{position:fixed;inset:0;z-index:-1;pointer-events:none}
+
+/* komponen */
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 30px 70px rgba(10,8,20,.35),inset 0 1px 0 rgba(255,255,255,.1)}
+.gold{background:linear-gradient(100deg,#9a712a 10%,#f8e0a4 35%,#e8c27a 50%,#fff3d0 62%,#b8893f 90%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+.btn{padding:13px 28px;border-radius:999px;background:linear-gradient(135deg,#f4d594,#bd8f42);color:#1d1409;font-weight:600;box-shadow:0 10px 30px rgba(232,194,122,.25);transition:transform .25s}
+.btn:hover{transform:translateY(-2px)}
+.chip{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:14px;white-space:nowrap;transition:background .2s,border-color .2s}
+.chip:hover,.chip.on{background:rgba(232,194,122,.2);border-color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:calc(var(--dock) + 24px);transform:translateX(-50%);z-index:90;max-width:88vw;padding:12px 20px;border-radius:16px;background:rgba(40,33,54,.95);border:1px solid var(--gold);font-size:14px;animation:pop .4s ease both}
+
+/* bar atas dan dock bawah */
+#top{position:fixed;top:0;left:0;right:0;z-index:20;height:var(--top);padding:0 var(--pad);padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:space-between}
+.brand{font:700 28px "Cormorant Garamond",serif}
+#dockwrap{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:0 var(--pad) calc(18px + env(safe-area-inset-bottom));pointer-events:none}
+.tabs{pointer-events:auto;display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(40,33,54,.72);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 14px 40px rgba(10,8,20,.4)}
+.tabs button{padding:10px 22px;border-radius:999px;font-size:15px;transition:background .25s,color .25s}
+.tabs button.on{background:linear-gradient(135deg,#f4d594,#bd8f42);color:#1d1409;font-weight:600}
+
+/* kerangka geser samping */
+#rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none;overscroll-behavior-x:contain}
+#rail::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;display:flex;justify-content:center;padding:calc(var(--top) + 12px) var(--pad) var(--dock)}
+.slide>div{width:min(760px,100%);margin:auto 0}
+.slide.full>div{margin:0;height:100%}
+
+/* beranda */
+.home{text-align:center}
+.home h2{font-size:clamp(40px,6.2vw,72px);margin-top:22px}
+.home p{color:var(--mute);margin:18px auto 28px;max-width:42ch}
+.hint{margin-top:22px;color:var(--mute);font-size:14px}
+
+/* 3D */
+.scene{perspective:1000px;display:grid;place-items:center}
+.rig{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.orb{width:min(230px,34vh,56vw);aspect-ratio:1;position:relative;transform-style:preserve-3d;animation:spin 22s linear infinite}
+.orb i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,194,122,.75);box-shadow:0 0 34px rgba(232,194,122,.28),inset 0 0 34px rgba(232,194,122,.12)}
+.orb i:nth-child(1){transform:rotateX(72deg)}.orb i:nth-child(2){transform:rotateY(72deg)}
+.orb i:nth-child(3){transform:rotateX(38deg) rotateY(38deg) scale(.7)}
+.orb i:nth-child(4){transform:scale(.3);border:0;background:radial-gradient(circle at 35% 30%,#fff3d0,#cfa043 55%,#6e4c15);box-shadow:0 0 70px rgba(232,194,122,.65)}
+@keyframes spin{to{transform:rotateY(360deg) rotateX(180deg)}}
+
+/* intro */
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:var(--pad);transition:opacity 1.1s,visibility 1.1s}
+#gate.out{opacity:0;visibility:hidden}
+#gate .in{text-align:center;animation:rise 1.4s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 2px 24px rgba(0,0,0,.5)}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+#gate h1{font-size:clamp(52px,11vw,96px);margin:24px 0 12px}
+#gate p{max-width:38ch;margin:0 auto 32px}
+
+/* chat */
+.chat{display:flex;flex-direction:column;height:100%;padding:20px;gap:14px}
+#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:2px 4px;scrollbar-width:thin}
+.m{max-width:90%;padding:13px 18px;border-radius:22px;animation:pop .4s ease both;white-space:pre-wrap;word-break:break-word}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}}
+.m.u{align-self:flex-end;background:linear-gradient(135deg,#d6b266,#9a7430);color:#1a1209;border-bottom-right-radius:6px}
+.m.a{align-self:flex-start;background:rgba(255,255,255,.1);border:1px solid var(--line);border-bottom-left-radius:6px}
+.m.e{align-self:flex-start;background:rgba(255,120,90,.16);border:1px solid rgba(255,150,120,.45)}
+.m code{background:rgba(0,0,0,.35);padding:1px 6px;border-radius:6px}
+.m pre{background:rgba(0,0,0,.4);padding:12px;border-radius:12px;overflow:auto;margin:8px 0}
+.status{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:10px;padding:0 6px}
+.dots i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--gold);animation:b 1.1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
+#dl{display:none;padding:14px 18px;border-radius:20px;border:1px solid var(--gold);background:rgba(232,194,122,.14);justify-content:space-between;align-items:center;gap:12px}
+.bar{display:flex;gap:10px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.seg{display:flex;padding:3px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05)}
+.seg .chip{border:0;background:none}.seg .chip.on{background:rgba(232,194,122,.28)}
+form{display:flex;gap:12px;align-items:flex-end}
+textarea{flex:1;resize:none;padding:13px 20px;border-radius:22px;border:1px solid var(--line);background:rgba(20,16,30,.45);color:var(--cream);font:inherit;max-height:110px}
+
+/* pilih model */
+#mm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(10,8,20,.55)}
+#mm.show{display:flex}
+#mm .glass{width:min(520px,100%);border-radius:28px 28px 0 0;padding:26px 24px calc(30px + env(safe-area-inset-bottom));background:rgba(40,34,54,.92);animation:up .35s ease both}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+#mm .opt{display:flex;width:100%;justify-content:space-between;padding:14px 18px;margin-top:10px;border-radius:16px;border:1px solid var(--line);text-align:left}
+#mm .opt:hover,#mm .opt.on{background:rgba(232,194,122,.18);border-color:var(--gold)}
+
+/* developer */
+.dev{padding:36px 32px}
+.dev h2{font-size:clamp(34px,5vw,52px);margin-bottom:18px}
+.dev p{color:var(--mute);margin-bottom:14px}
+.card{margin-top:22px;padding:24px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.07)}
+.card a{color:var(--gold);text-decoration:none;font-weight:600}
+
+@media(max-width:640px){:root{--pad:16px}.tabs button{padding:10px 18px}.dev{padding:28px 22px}.chat{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="fallback"></div>
+<video id="bg" autoplay muted loop playsinline preload="auto">
+  <source src="media/bg.mp4" type="video/mp4">
+  <source src="https://respective-amber-wewns1yl.edgeone.dev/" type="video/mp4">
+</video>
+<div class="shade" id="shade"></div>
+<canvas id="dust"></canvas>
+<audio id="bgm" loop preload="auto">
+  <source src="media/music.mp3" type="audio/mpeg">
+  <source src="https://equal-beige-jwrqdvpt.edgeone.dev/" type="audio/mpeg">
+</audio>
+
+<section id="gate">
+  <div class="in">
+    <div class="scene"><div class="orb"><i></i><i></i><i></i><i></i></div></div>
+    <h1 class="gold">Aurum Agent</h1>
+    <p>Teman bikin game dan aplikasi. Gratis, tanpa langganan.</p>
+    <button class="btn" id="enter">Mulai</button>
+  </div>
+</section>
+
+<header id="top">
+  <div class="brand gold">Aurum</div>
+  <button class="chip" id="snd" aria-label="Suara">Suara: nyala</button>
+</header>
+
+<main id="rail">
+  <section class="slide"><div class="home">
+    <div class="scene"><div class="rig"><div class="orb"><i></i><i></i><i></i><i></i></div></div></div>
+    <h2>Ceritakan idemu. <span class="gold">Kita bangun bersama.</span></h2>
+    <p>Aurum bertanya dulu seperti konsultan: karakter, alur, gaya visual, suara, dan kontrol. Setelah itu rencana disusun rapi dan siap dikerjakan.</p>
+    <button class="btn" id="go">Mulai chat</button>
+    <div class="hint">Geser ke samping atau pakai menu bawah</div>
+  </div></section>
+
+  <section class="slide full"><div>
+    <div class="glass chat">
+      <div id="log"></div>
+      <div id="st" class="status" hidden></div>
+      <div id="dl"><span>APK siap diunduh.</span><a class="btn" id="dla" href="#" download>Download APK</a></div>
+      <div class="bar">
+        <button class="chip" id="mbtn">Model</button>
+        <div class="seg">
+          <button class="chip on" data-mode="fast">Fast</button>
+          <button class="chip" data-mode="deep">Deep</button>
+        </div>
+        <span class="chip" id="q">Build hari ini: -</span>
+      </div>
+      <form id="f">
+        <textarea id="t" rows="1" placeholder="Tulis idemu di sini" enterkeyhint="send"></textarea>
+        <button class="btn" type="submit">Kirim</button>
+      </form>
+    </div>
+  </div></section>
+
+  <section class="slide"><div>
+    <div class="glass dev">
+      <h2>Tentang developer</h2>
+      <p>Aurum Agent dibuat oleh <b>danzvr21</b> sebagai proyek iseng yang lama-lama serius: asisten AI yang bisa dipakai siapa saja tanpa harus membeli langganan AI yang mahal.</p>
+      <p>Ceritakan game atau aplikasi yang kamu mau. Aurum membantu merancang, menanyakan hal yang penting, lalu menyiapkan hasilnya langkah demi langkah.</p>
+      <p>Mengobrol tanpa batas. Pembuatan APK dibatasi 3 kali per hari agar semua orang kebagian, dan hanya dihitung kalau APK benar-benar jadi.</p>
+      <div class="card"><h3>Kontak</h3>
+        <p style="margin-top:8px">Developer: danzvr21</p>
+        <p>Telegram: <a href="https://t.me/dazxneltraz12" target="_blank" rel="noopener">@dazxneltraz12</a></p></div>
+    </div>
+  </div></section>
+</main>
+
+<div id="dockwrap"><nav class="tabs" id="tabs"><button class="on">Beranda</button><button>Chat</button><button>Developer</button></nav></div>
+<div id="mm"><div class="glass"><h3>Pilih model</h3><div id="ml"></div></div></div>
+
+<script>
+const MODELS=["claude-opus-5.5","claude-fable-5.2","gpt-6.2-astra","gpt-6.2-sol","gemini-4-carbon","kimi-k3.1-pro","glm-5.4","qwen4-max","deepseek-v4.1-flash-1017"];
+const $=s=>document.querySelector(s);
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),4200)}
+let model=localStorage.model||"kimi-k3.1-pro",mode="fast",pin=null,hist=[],busy=false;
+const audio=$("#bgm");audio.volume=0;let sndOn=true;
+const bg=$("#bg");
+bg.querySelector("source:last-child").addEventListener("error",()=>toast("Video latar gagal dimuat. Taruh file di media/bg.mp4"));
+audio.querySelector("source:last-child").addEventListener("error",()=>toast("Musik gagal dimuat. Taruh file di media/music.mp3"));
+function fade(to){const s=setInterval(()=>{audio.volume=Math.max(0,Math.min(.55,audio.volume+(to>audio.volume?.02:-.02)));if(Math.abs(audio.volume-to)<.02){audio.volume=to;clearInterval(s)}},80)}
+const api=async id=>(await fetch("/api/result"+(id?"?id="+id:""))).json();
+async function quota(){try{const j=await api();if(j.limit)$("#q").textContent=`Build hari ini: ${j.left}/${j.limit}`}catch{}}
+
+const rail=$("#rail"),tabs=[...$("#tabs").children];
+const goto=i=>rail.scrollTo({left:i*rail.clientWidth,behavior:"smooth"});
+tabs.forEach((b,i)=>b.onclick=()=>goto(i));$("#go").onclick=()=>goto(1);
+rail.addEventListener("scroll",()=>{const i=Math.round(rail.scrollLeft/rail.clientWidth);tabs.forEach((b,k)=>b.classList.toggle("on",k===i))},{passive:true});
+
+$("#enter").onclick=()=>{
+  $("#gate").classList.add("out");$("#shade").style.background="linear-gradient(180deg,rgba(24,20,34,.3),rgba(24,20,34,.7))";
+  bg.play().catch(()=>{});audio.play().then(()=>fade(.55)).catch(()=>{$("#snd").textContent="Suara: mati"});
+  if(!hist.length)say("a","Halo, saya Aurum. Game atau aplikasi apa yang ingin kamu buat? Ceritakan idenya sebebas mungkin, nanti saya bantu rapikan lewat beberapa pertanyaan.");
+};
+$("#snd").onclick=()=>{sndOn=!sndOn;$("#snd").textContent="Suara: "+(sndOn?"nyala":"mati");if(sndOn){audio.play().catch(()=>{});fade(.55)}else fade(0)};
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b))});
+
+function paint(){$("#mbtn").textContent="Model: "+model;$("#ml").innerHTML=MODELS.map(m=>`<button class="opt ${m===model?"on":""}" data-m="${m}"><span>${m}</span><span>${m===model?"dipakai":""}</span></button>`).join("");$("#ml").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{model=b.dataset.m;localStorage.model=model;paint();$("#mm").classList.remove("show")})}
+$("#mbtn").onclick=()=>$("#mm").classList.add("show");$("#mm").onclick=e=>e.target.id==="mm"&&$("#mm").classList.remove("show");paint();quota();
+
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const fmt=s=>esc(s).replace(/```(?:\w+)?\n([\s\S]*?)```/g,"<pre>$1</pre>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+function say(k,t){const d=document.createElement("div");d.className="m "+k;d.innerHTML=fmt(t);$("#log").append(d);$("#log").scrollTop=1e9}
+
+async function send(text){
+  busy=true;hist.push({role:"user",content:text});say("u",text);
+  const id=crypto.randomUUID(),st=$("#st");st.hidden=false;st.innerHTML='<span class="dots"><i></i><i></i><i></i></span><span id="sx">Menghubungi AI</span>';
+  try{
+    await fetch("/.netlify/functions/chat-background",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,model,mode,pin,messages:hist})});
+    for(let i=0;i<450;i++){
+      await new Promise(r=>setTimeout(r,2000));
+      const j=await api(id);
+      if(j.stage&&$("#sx"))$("#sx").textContent=j.stage;
+      if(j.status==="done"){pin=j.pin;hist.push({role:"assistant",content:j.text});say("a",j.text);if(j.apkUrl){$("#dla").href=j.apkUrl;$("#dl").style.display="flex";quota()}break}
+      if(j.status==="error"){if(j.pin!=null)pin=j.pin;hist.pop();say("e",j.error);break}
+    }
+  }catch{hist.pop();say("e","Tidak bisa terhubung ke server. Pastikan halaman dibuka dari alamat Netlify, bukan dari file lokal.")}
+  st.hidden=true;busy=false;
+}
+$("#f").onsubmit=e=>{e.preventDefault();const t=$("#t").value.trim();if(!t||busy)return;$("#t").value="";send(t)};
+$("#t").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#f").requestSubmit()}});
+
+addEventListener("pointermove",e=>{const r=document.querySelector(".rig");r.style.setProperty("--ry",(e.clientX/innerWidth-.5)*40+"deg");r.style.setProperty("--rx",-(e.clientY/innerHeight-.5)*40+"deg")});
+
+const c=$("#dust"),x=c.getContext("2d");let P=[];
+const size=()=>{c.width=innerWidth;c.height=innerHeight};size();addEventListener("resize",size);
+for(let i=0;i<46;i++)P.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.8+.4,v:Math.random()*.25+.05,a:Math.random()*.5+.2});
+(function tick(){x.clearRect(0,0,c.width,c.height);for(const p of P){p.y-=p.v;if(p.y<-5){p.y=c.height+5;p.x=Math.random()*c.width}x.fillStyle=`rgba(232,194,122,${p.a})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>
