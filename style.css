@@ -596,3 +596,25 @@ kbd {
   .code pre code { font-size: 12.5px; }
 }
 @media (hover: none) { .sess-del { opacity: 1; } }
+
+/* Dazxneltraz: ruang aman untuk badge Netlify di HP */
+@media (max-width: 860px) { .composer-wrap { padding-bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px); } }
+.copy-code, .act { white-space: nowrap; }
+/* Admin */
+.admin-page { overflow: auto; }
+.adm { max-width: 860px; margin: 0 auto; padding: 20px 16px 90px; display: grid; gap: 16px; }
+.adm-head, .adm-row-head, .adm-save, .prov-top, .prov-acts, .adm-head-act { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.adm-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 12px; }
+.adm-login { max-width: 420px; width: 100%; margin: 40px auto; }
+.adm-sub { color: var(--mute); font-size: 13px; margin: 0; }
+.adm-err { color: var(--err); margin: 0; }
+.adm-note { color: var(--gold); font-size: 13px; }
+.adm-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.prov-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.prov { border: 1px solid var(--line-2); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.prov.off { opacity: .55; }
+.prov-label { flex: 1; background: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.prov-rank { color: var(--gold); font-family: var(--mono); }
+.prov-test.ok { color: var(--ok); } .prov-test.bad { color: var(--err); }
+.prov-test { font-size: 12px; flex: 1; }
+.adm-head-act a { text-decoration: none; }

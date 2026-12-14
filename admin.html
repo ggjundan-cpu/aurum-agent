@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d0e12">
+<title>Admin · Dazxneltraz Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0e12'/%3E%3Cpath d='M10 8h6a8 8 0 0 1 0 16h-6z' fill='none' stroke='%23e8c27a' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/admin.js"></script>
+</head>
+<body class="admin-page">
+<main class="adm">
+  <header class="adm-head">
+    <div class="brand"><span class="mark" aria-hidden="true">D</span><span class="brand-name">Dazxneltraz<em>Admin</em></span></div>
+    <div class="adm-head-act">
+      <a class="ghost sm" href="/">← Ke chat</a>
+      <button class="ghost sm" id="logout" hidden>Keluar</button>
+    </div>
+  </header>
+
+  <!-- Login -->
+  <form class="adm-card adm-login" id="loginForm">
+    <h1>Masuk panel admin</h1>
+    <p class="adm-sub">Kelola provider AI, API key, dan urutan prioritas fallback.</p>
+    <label class="field"><span>Username</span><input id="lgUser" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="lgPass" type="password" autocomplete="current-password" required></label>
+    <p class="adm-err" id="lgErr" hidden></p>
+    <button class="primary" type="submit" id="lgBtn">Masuk</button>
+  </form>
+
+  <!-- Panel -->
+  <section id="panel" hidden>
+    <div class="adm-card">
+      <div class="adm-row-head">
+        <div>
+          <h1>Provider &amp; API key</h1>
+          <p class="adm-sub">Urutan dari atas ke bawah = prioritas. Jika satu provider gagal (401/403/429/5xx/error jaringan), proxy otomatis pindah ke provider berikutnya.</p>
+        </div>
+        <span class="conn" id="srcBadge"></span>
+      </div>
+      <div id="envNote" class="adm-note" hidden></div>
+      <ol class="prov-list" id="provList"></ol>
+      <button class="ghost" id="addProv" type="button">+ Tambah provider</button>
+    </div>
+
+    <div class="adm-card">
+      <h2>Model media default</h2>
+      <p class="adm-sub">Dipakai saat pengguna generate foto/video tanpa memilih model khusus.</p>
+      <div class="adm-grid2">
+        <label class="field"><span>Model gambar</span><input id="imgModel" placeholder="mis. gpt-image-1" spellcheck="false"></label>
+        <label class="field"><span>Model video</span><input id="vidModel" placeholder="mis. sora-2" spellcheck="false"></label>
+      </div>
+    </div>
+
+    <div class="adm-save">
+      <span id="dirty" class="adm-sub"></span>
+      <button class="primary" id="saveAll" type="button">Simpan semua</button>
+    </div>
+  </section>
+</main>
+
+<template id="provTpl">
+  <li class="prov">
+    <div class="prov-top">
+      <span class="prov-rank"></span>
+      <input class="prov-label" placeholder="Label (mis. Bangunweb #1)" spellcheck="false">
+      <label class="mini-switch" title="Aktif/nonaktif"><input type="checkbox" class="prov-active"><span></span></label>
+    </div>
+    <div class="adm-grid2">
+      <label class="field"><span>Base URL</span><input class="prov-base" type="url" placeholder="https://router.bangunweb.com/v1" spellcheck="false"></label>
+      <label class="field"><span>Model (opsional, memaksa model)</span><input class="prov-model" placeholder="kosong = ikuti pilihan pengguna" spellcheck="false"></label>
+    </div>
+    <label class="field"><span>API key</span>
+      <div class="with-btn"><input class="prov-key" type="password" spellcheck="false" autocomplete="off"><button type="button" class="ghost sm prov-eye">Lihat</button></div>
+    </label>
+    <div class="prov-acts">
+      <button type="button" class="ghost sm" data-a="up">↑</button>
+      <button type="button" class="ghost sm" data-a="down">↓</button>
+      <button type="button" class="ghost sm" data-a="test">Tes koneksi</button>
+      <span class="prov-test"></span>
+      <button type="button" class="ghost sm warn" data-a="del">Hapus</button>
+    </div>
+  </li>
+</template>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+</body>
+</html>
