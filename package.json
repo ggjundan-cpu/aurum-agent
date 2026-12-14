@@ -1,4 +1,8 @@
 {
-  "name": "aurum-chat",
-  "private": true
+  "name": "dazxneltraz-agent",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
 }
