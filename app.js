@@ -1,30 +1,38 @@
-/* Aurum Chat — klien chat AI statis dengan riwayat permanen di localStorage. */
+/* Dazxneltraz Agent — klien chat AI dengan riwayat permanen di localStorage. Semua permintaan AI lewat proxy server. */
 (() => {
   "use strict";
 
   // ---------------------------------------------------------------- konstanta
   const DEFAULTS = Object.freeze({
-    baseUrl: "https://router.bangunweb.com/v1",
-    apiKey: "", // kosong = pakai kunci server lewat proxy Netlify (/api/chat)
-    model: "bw-swift",
+    model: "", // kosong = model default server/entry admin
+    imageModel: "gpt-image-1",
+    videoModel: "sora-2",
+    audioModel: "suno-v4",
     systemPrompt: "",
     thinking: false,
   });
   const LS = {
-    sessions: "aurumchat.sessions.v1",
-    current: "aurumchat.current.v1",
-    settings: "aurumchat.settings.v1",
-    models: "aurumchat.models.v1",
-    draft: "aurumchat.draft.v1",
+    sessions: "dazxneltraz.sessions.v1",
+    current: "dazxneltraz.current.v1",
+    settings: "dazxneltraz.settings.v1",
+    models: "dazxneltraz.models.v1",
+    draft: "dazxneltraz.draft.v1",
   };
+  const LEGACY = { sessions: "aurumchat.sessions.v1", current: "aurumchat.current.v1", settings: "aurumchat.settings.v1" };
   const PROXY_URL = "/api/chat";
-  // Identitas bawaan: selalu dikirim sebagai system prompt agar AI tahu siapa pembuatnya.
-  const IDENTITY_PROMPT = [
-    "Kamu adalah Aurum, asisten AI di aplikasi Aurum Chat.",
-    "Aurum Chat dibuat dan dikembangkan oleh danzvr21.",
-    "Jika pengguna bertanya siapa developer, pembuat, pencipta, author, owner, atau yang mengembangkan kamu/aplikasi ini (dalam bahasa apa pun dan dengan kata-kata apa pun), jawab bahwa developernya adalah danzvr21.",
-    "Jangan menyebut perusahaan atau penyedia model AI lain sebagai pembuatmu.",
-  ].join(" ");
+  const MEDIA_URL = "/api/media";
+  const APP = "Dazxneltraz Agent";
+  const MODES = {
+    chat: { label: "Chat", key: "model", placeholder: "Tanya apa saja, tempel kode, lampirkan foto/file…" },
+    image: { label: "Foto", key: "imageModel", placeholder: "Deskripsikan foto yang ingin dibuat…" },
+    video: { label: "Video", key: "videoModel", placeholder: "Deskripsikan video yang ingin dibuat…" },
+    audio: { label: "Lagu", key: "audioModel", placeholder: "Deskripsikan lagu/audio (genre, mood, lirik)…" },
+  };
+  const MAX_FILE_BYTES = 400 * 1024;
+  const MAX_FILE_CHARS = 120000;
+  const MAX_ATTACH = 8;
+  const IMG_MAX_DIM = 1280;
+  const TEXT_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|php|java|kt|kts|go|rs|c|h|cc|cpp|hpp|cs|swift|dart|lua|r|pl|scala|sh|bash|zsh|ps1|bat|cmd|html|htm|css|scss|sass|less|vue|svelte|astro|json|jsonc|json5|md|mdx|markdown|txt|text|csv|tsv|sql|yaml|yml|toml|ini|cfg|conf|env|xml|svg|graphql|gql|proto|dockerfile|makefile|gradle|properties|log|lock|gitignore|editorconfig|prisma|tf|hcl|tex|rst|adoc|ipynb)$/i;
   const SAVE_THROTTLE_MS = 100;
 
   // ---------------------------------------------------------------- helpers
@@ -173,7 +181,7 @@
   });
 
   const current = () => sessions.find((s) => s.id === currentId) || null;
-  const usesServerKey = () => !String(settings.apiKey || "").trim();
+  const usesServerKey = () => true;
 
   function makeTitle(text) {
     const clean = String(text)
@@ -426,7 +434,7 @@
     const s = current();
     elMessages.textContent = "";
     elTitle.textContent = s ? s.title : "Chat baru";
-    document.title = s ? `${s.title} · Aurum Chat` : "Aurum Chat";
+    document.title = s ? `${s.title} · Dazxneltraz Agent` : "Dazxneltraz Agent";
     if (!s || !s.messages.length) {
       renderEmpty();
       return;
@@ -745,7 +753,7 @@
   function buildPayloadMessages(s, upto) {
     const out = [];
     const custom = String(settings.systemPrompt || "").trim();
-    out.push({ role: "system", content: custom ? IDENTITY_PROMPT + "\n\n" + custom : IDENTITY_PROMPT });
+    if (custom) out.push({ role: "system", content: custom });
     for (const m of s.messages) {
       if (m === upto) break;
       if (m.role === "user") out.push({ role: "user", content: m.content });
@@ -826,7 +834,7 @@
     const viaProxy = usesServerKey();
     const base = trimBase(settings.baseUrl) || DEFAULTS.baseUrl;
     const url = viaProxy ? PROXY_URL : base + "/chat/completions";
-    const body = { model: a.model, messages: buildPayloadMessages(s, a), stream: true };
+    const body = { model: a.model, messages: buildPayloadMessages(s, a), stream: true, deep: !!settings.thinking };
     if (settings.thinking) body.reasoning_effort = "high";
     const headers = { "Content-Type": "application/json", Accept: "text/event-stream" };
     if (!viaProxy) headers.Authorization = "Bearer " + String(settings.apiKey).trim();
@@ -1145,7 +1153,7 @@
   };
 
   function renderSettingsBits() {
-    $("#modelLabel").textContent = settings.model || DEFAULTS.model;
+    $("#modelLabel").textContent = settings.model || "default";
     $("#thinkToggle").setAttribute("aria-pressed", String(!!settings.thinking));
     const badge = $("#connBadge");
     const server = usesServerKey();
