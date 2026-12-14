@@ -2,9 +2,8 @@
 import {
   adminConfigured,
   checkCredentials,
+  detectModels,
   envProviders,
-  errMessage,
-  fetchWithTimeout,
   issueToken,
   json,
   jsonError,
@@ -15,7 +14,7 @@ import {
 } from "../lib/core.mjs";
 
 const mask = (k) => (!k ? "" : k.length <= 8 ? "••••" : k.slice(0, 4) + "••••" + k.slice(-4));
-const publicView = (p) => ({ id: p.id, label: p.label, baseUrl: p.baseUrl, model: p.model, active: p.active, apiKeyMasked: mask(p.apiKey), hasKey: !!p.apiKey });
+const publicView = (p) => ({ id: p.id, label: p.label, baseUrl: p.baseUrl, model: p.model, models: p.models || [], modelsSource: p.modelsSource || "", active: p.active, source: p.source || "blobs", apiKeyMasked: mask(p.apiKey), hasKey: !!p.apiKey });
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -71,7 +70,7 @@ export default async (req) => {
     return json(200, { providers: next.map(publicView) });
   }
 
-  if (action === "test" && req.method === "POST") {
+  if ((action === "test" || action === "detect") && req.method === "POST") {
     let b = {};
     try { b = await req.json(); } catch { /* kosong */ }
     let p = null;
@@ -79,22 +78,28 @@ export default async (req) => {
       const { providers } = await readStoredProviders();
       p = providers.find((x) => x.id === b.id) || envProviders().find((x) => x.id === b.id) || null;
     }
-    const baseUrl = String(b.baseUrl || (p && p.baseUrl) || "").replace(/\/+$/, "");
-    const apiKey = String(b.apiKey || (p && p.apiKey) || "");
-    if (!baseUrl || !apiKey) return jsonError(400, "Base URL dan API key dibutuhkan untuk tes.");
-    const t0 = Date.now();
+    const baseUrl = String(b.baseUrl || (p && p.baseUrl) || "").trim().replace(/\/+$/, "");
+    const apiKey = String(b.apiKey || (p && p.apiKey) || "").trim();
+    if (!baseUrl || !apiKey) return jsonError(400, "Base URL dan API key dibutuhkan untuk mendeteksi model.");
     try {
-      const r = await fetchWithTimeout(baseUrl + "/models", { headers: { Authorization: "Bearer " + apiKey } }, 15000);
-      const text = await r.text();
-      let count = null;
-      try { const j = JSON.parse(text); count = (j.data || j.models || []).length; } catch { /* bukan JSON */ }
-      return json(200, { ok: r.ok, status: r.status, ms: Date.now() - t0, models: count, message: r.ok ? "Terhubung." : errMessage(text) });
-    } catch (e) {
-      return json(200, { ok: false, status: 0, ms: Date.now() - t0, message: e && e.message ? e.message : "network error" });
+      const u = new URL(baseUrl);
+      if (!/^https?:$/.test(u.protocol)) throw new Error();
+    } catch {
+      return jsonError(400, "Base URL tidak valid.");
     }
+    const r = await detectModels(baseUrl, apiKey);
+    return json(200, {
+      ok: r.ok,
+      status: r.status,
+      ms: r.ms,
+      source: r.source,
+      models: r.models,
+      count: r.models.length,
+      message: r.message || (r.source === "api" ? `Terhubung. ${r.models.length} model terdeteksi.` : ""),
+    });
   }
 
   return jsonError(404, "Aksi admin tidak dikenal.");
 };
 
-export const config = { path: ["/api/admin/login", "/api/admin/providers", "/api/admin/test"] };
+export const config = { path: ["/api/admin/login", "/api/admin/providers", "/api/admin/test", "/api/admin/detect"] };

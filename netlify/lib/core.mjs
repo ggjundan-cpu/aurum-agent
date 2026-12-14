@@ -78,9 +78,54 @@ export function normalizeProvider(p, i = 0) {
     baseUrl,
     apiKey,
     model: String(p.model || "").trim().slice(0, 160),
+    models: Array.isArray(p.models) ? [...new Set(p.models.map((m) => String(m).trim()).filter(Boolean))].slice(0, 1000) : [],
+    modelsSource: p.modelsSource === "api" || p.modelsSource === "fallback" ? p.modelsSource : "",
     active: p.active !== false,
   };
 }
+
+// Daftar model umum dipakai jika endpoint /models tidak tersedia atau ditolak.
+export const COMMON_MODELS = [
+  "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini", "o3-mini", "o4-mini",
+  "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
+  "gemini-2.5-pro", "gemini-2.5-flash", "deepseek-chat", "deepseek-reasoner",
+  "llama-3.3-70b-instruct", "qwen-2.5-72b-instruct", "mistral-large-latest",
+  "bw-swift", "gpt-image-1", "dall-e-3", "sora-2", "suno-v4", "tts-1",
+];
+
+// Auto-detect model: GET {baseUrl}/models dengan Bearer key; fallback daftar umum bila gagal.
+export async function detectModels(baseUrl, apiKey) {
+  const t0 = Date.now();
+  try {
+    const r = await fetchWithTimeout(trimBase(baseUrl) + "/models", { headers: { Authorization: "Bearer " + apiKey, Accept: "application/json" } }, 15000);
+    const text = await r.text();
+    if (r.ok) {
+      let j = null;
+      try { j = JSON.parse(text); } catch { /* bukan JSON */ }
+      const arr = j ? (Array.isArray(j) ? j : j.data || j.models || []) : [];
+      const ids = (Array.isArray(arr) ? arr : [])
+        .map((m) => (typeof m === "string" ? m : m && (m.id || m.name)))
+        .filter(Boolean)
+        .map((x) => String(x).replace(/^models\//, ""));
+      if (ids.length) return { ok: true, status: r.status, ms: Date.now() - t0, source: "api", models: [...new Set(ids)].sort(), raw: Array.isArray(arr) ? arr : [] };
+      return { ok: true, status: r.status, ms: Date.now() - t0, source: "fallback", models: COMMON_MODELS, message: "Endpoint /models kosong; memakai daftar model umum." };
+    }
+    return { ok: r.status !== 401 && r.status !== 403, status: r.status, ms: Date.now() - t0, source: "fallback", models: COMMON_MODELS, message: `/models HTTP ${r.status}: ${errMessage(text)} — memakai daftar model umum.` };
+  } catch (e) {
+    return { ok: false, status: 0, ms: Date.now() - t0, source: "fallback", models: COMMON_MODELS, message: (e && e.message ? e.message : "network error") + " — memakai daftar model umum." };
+  }
+}
+
+// Pilih model yang kompatibel dengan entry provider target.
+export function modelFor(p, requested) {
+  const req = String(requested || "").trim();
+  const list = p.modelsSource === "api" ? p.models : [];
+  if (req && (!list.length || list.includes(req))) return req;
+  return p.model || (list.length ? list[0] : "") || req || DEFAULT_MODEL;
+}
+
+export const isModelError = (status, text) =>
+  (status === 400 || status === 404 || status === 422) && /model|not.?found|does not exist|unsupported|not support/i.test(String(text || ""));
 
 export function envProviders() {
   const out = [];

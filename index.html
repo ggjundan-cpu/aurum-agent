@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0d0e12">
-<meta name="description" content="Aurum Chat — chat AI yang nyaman untuk coding, dengan riwayat tersimpan otomatis.">
-<title>Aurum Chat</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0e12'/%3E%3Cpath d='M9 23 16 8l7 15' fill='none' stroke='%23e8c27a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 18h8' stroke='%23e8c27a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0c10">
+<meta name="description" content="Dazxneltraz Agent — asisten AI untuk chat, coding, analisis foto & file, serta generate foto, video, dan lagu.">
+<title>Dazxneltraz Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e8c27a'/%3E%3Cstop offset='1' stop-color='%23c9a052'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='17' fill='%2316130b'%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/styles/github-dark.min.css">
 <link rel="stylesheet" href="/style.css">
 <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -18,12 +19,11 @@
 </head>
 <body>
 <div class="app" id="app">
-  <!-- Sidebar -->
   <aside class="side" id="side" aria-label="Riwayat chat">
     <div class="side-head">
       <div class="brand">
-        <span class="mark" aria-hidden="true">A</span>
-        <span class="brand-name">Aurum<em>Chat</em></span>
+        <span class="mark" aria-hidden="true">D</span>
+        <span class="brand-name">Dazxneltraz<em>Agent</em></span>
       </div>
       <button class="icon-btn only-mobile" id="closeSide" aria-label="Tutup panel">
         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -44,21 +44,13 @@
     <nav class="sessions" id="sessions"></nav>
 
     <div class="side-foot">
-      <button class="foot-btn" id="exportBtn" title="Unduh riwayat + pengaturan sebagai .json">
-        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>Export
+      <button class="foot-btn" id="settingsBtn" title="Preferensi chat">
+        <svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Preferensi
       </button>
-      <button class="foot-btn" id="importBtn" title="Muat riwayat dari file .json">
-        <svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 19h14"/></svg>Import
-      </button>
-      <button class="foot-btn" id="settingsBtn" title="Pengaturan">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setelan
-      </button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </aside>
   <div class="scrim" id="scrim"></div>
 
-  <!-- Main -->
   <main class="main">
     <header class="top">
       <button class="icon-btn only-mobile" id="openSide" aria-label="Buka riwayat chat">
@@ -66,7 +58,7 @@
       </button>
       <div class="top-title">
         <h1 id="chatTitle">Chat baru</h1>
-        <span class="conn" id="connBadge"></span>
+        <span class="conn" id="connBadge">Menghubungkan…</span>
       </div>
       <button class="icon-btn only-mobile" id="newChatTop" aria-label="Chat baru">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -83,12 +75,27 @@
 
     <footer class="composer-wrap">
       <form class="composer" id="composer">
-        <textarea id="input" rows="1" placeholder="Tanya apa saja, tempel kode, atau minta dibuatkan sesuatu…" autocomplete="off" spellcheck="false"></textarea>
+        <div class="pending-row" id="pending" hidden></div>
+        <textarea id="input" rows="1" placeholder="Tanya apa saja, kirim foto atau file…" autocomplete="off" spellcheck="false"></textarea>
         <div class="composer-bar">
           <div class="bar-left">
+            <button type="button" class="tool" id="photoBtn" title="Kirim foto" aria-label="Kirim foto">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg>
+            </button>
+            <button type="button" class="tool" id="fileBtn" title="Kirim file" aria-label="Kirim file">
+              <svg viewBox="0 0 24 24"><path d="m20.5 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>
+            </button>
+            <div class="mode-pick">
+              <button type="button" class="chip" id="modeBtn" aria-haspopup="listbox" title="Mode output">
+                <svg viewBox="0 0 24 24" id="modeIcon"><path d="M4 5h16v11H8l-4 4z"/></svg><span id="modeLabel">Chat</span>
+              </button>
+              <div class="pop" id="modePop" hidden>
+                <div class="pop-list" id="modeList" role="listbox"></div>
+              </div>
+            </div>
             <div class="model-pick">
-              <button type="button" class="chip" id="modelBtn" aria-haspopup="listbox">
-                <span class="dot"></span><span id="modelLabel">bw-swift</span>
+              <button type="button" class="chip" id="modelBtn" aria-haspopup="listbox" title="Pilih model">
+                <span class="dot"></span><span id="modelLabel">Otomatis</span>
                 <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
               </button>
               <div class="pop" id="modelPop" hidden>
@@ -96,9 +103,9 @@
                 <div class="pop-list" id="modelList" role="listbox"></div>
               </div>
             </div>
-            <button type="button" class="chip toggle" id="thinkToggle" aria-pressed="false" title="Minta model berpikir lebih dalam (Deep Think)">
+            <button type="button" class="chip toggle" id="thinkToggle" aria-pressed="false" title="Analisis lebih dalam langkah demi langkah">
               <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>
-              Deep Think
+              <span>Deep Thinking</span>
             </button>
           </div>
           <button type="submit" class="send" id="sendBtn" aria-label="Kirim">
@@ -106,67 +113,57 @@
             <svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
           </button>
         </div>
+        <input type="file" id="photoInput" accept="image/*" multiple hidden>
+        <input type="file" id="fileInput" multiple hidden accept=".txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.xml,.yaml,.yml,.toml,.ini,.env.example,.log,.html,.htm,.css,.scss,.less,.js,.mjs,.cjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.kts,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cc,.cs,.dart,.lua,.r,.sql,.sh,.bash,.zsh,.ps1,.bat,.dockerfile,.gradle,.pl,.scala,.ex,.exs,.hs,.pdf,.docx,text/*,application/json,application/pdf">
       </form>
-      <p class="hint" id="hint"><kbd>Enter</kbd> kirim · <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru · riwayat tersimpan otomatis di perangkat ini</p>
+      <p class="hint" id="hint"><kbd>Enter</kbd> kirim · <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru · tempel foto langsung dengan <kbd>Ctrl</kbd>+<kbd>V</kbd> · sesi tersimpan otomatis</p>
     </footer>
   </main>
 </div>
 
-<!-- Settings -->
 <dialog class="modal" id="settings">
   <form method="dialog" class="modal-card" id="settingsForm">
     <div class="modal-head">
-      <h2>Pengaturan</h2>
+      <h2>Preferensi chat</h2>
       <button type="button" class="icon-btn" id="closeSettings" aria-label="Tutup">
         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="modal-body">
       <label class="field">
-        <span>Base URL</span>
-        <input id="setBase" type="url" placeholder="https://router.bangunweb.com/v1" spellcheck="false" autocomplete="off">
-        <small>Permintaan dikirim ke <code>{Base URL}/chat/completions</code>.</small>
-      </label>
-      <label class="field">
-        <span>API Key</span>
-        <div class="with-btn">
-          <input id="setKey" type="password" placeholder="Kosongkan untuk memakai kunci server" spellcheck="false" autocomplete="off">
-          <button type="button" class="ghost sm" id="toggleKey">Lihat</button>
-        </div>
-        <small id="keyHelp"></small>
-      </label>
-      <label class="field">
-        <span>Model</span>
-        <input id="setModel" list="modelOptions" placeholder="bw-swift" spellcheck="false" autocomplete="off">
-        <datalist id="modelOptions"></datalist>
-      </label>
-      <label class="field">
-        <span>System prompt</span>
-        <textarea id="setSystem" rows="5" placeholder="Contoh: Kamu asisten coding senior. Jawab ringkas dalam bahasa Indonesia, sertakan kode lengkap."></textarea>
+        <span>Instruksi tambahan (opsional)</span>
+        <textarea id="setSystem" rows="5" placeholder="Contoh: Jawab ringkas dalam bahasa Indonesia dan selalu sertakan kode lengkap."></textarea>
+        <small>Dikirim sebagai instruksi tambahan untuk setiap percakapan di perangkat ini.</small>
       </label>
       <label class="switch-row">
         <input type="checkbox" id="setThink">
         <span class="switch" aria-hidden="true"></span>
-        <span><b>Mode berpikir (Deep Think)</b><small>Meminta model menalar lebih dalam. Proses berpikir tampil di blok terpisah yang bisa dibuka-tutup.</small></span>
+        <span><b>Deep Thinking aktif secara default</b><small>Analisis lebih mendalam; proses berpikir tampil di blok "Proses Berpikir" yang bisa dibuka-tutup.</small></span>
       </label>
-
       <div class="danger">
         <div>
           <b>Data lokal</b>
           <small id="storageInfo"></small>
         </div>
-        <div class="danger-actions">
-          <button type="button" class="ghost sm" id="resetDefaults">Kembalikan default</button>
-          <button type="button" class="ghost sm warn" id="wipeAll">Hapus semua chat</button>
-        </div>
+        <button type="button" class="ghost sm warn" id="wipeAll">Hapus semua chat</button>
       </div>
     </div>
     <div class="modal-foot">
       <button type="button" class="ghost" id="cancelSettings">Batal</button>
-      <button type="submit" class="primary" id="saveSettings">Simpan</button>
+      <button type="submit" class="primary">Simpan</button>
     </div>
   </form>
 </dialog>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb-bar">
+    <button type="button" id="lbZoom" aria-label="Perbesar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/></svg></button>
+    <a id="lbDownload" aria-label="Unduh gambar" download><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></a>
+    <button type="button" id="lbClose" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <img id="lbImg" alt="Pratinjau gambar">
+  <div class="lb-hint">Klik/ketuk gambar atau scroll untuk zoom · seret untuk menggeser · Esc untuk menutup</div>
+</div>
 
 <div class="toasts" id="toasts" aria-live="assertive"></div>
 </body>

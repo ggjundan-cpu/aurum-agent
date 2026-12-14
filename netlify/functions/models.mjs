@@ -1,11 +1,14 @@
-// Daftar model dari entry provider aktif pertama yang merespons (dengan fallback berurutan).
-import { activeProviders, fetchWithTimeout, json, shouldFallback } from "../lib/core.mjs";
+// Daftar model publik (tanpa key): gabungan model terdeteksi milik entry aktif + model dari /models provider pertama yang merespons.
+import { activeProviders, fetchWithTimeout, json } from "../lib/core.mjs";
 
 let cache = null;
 
 function kindOf(m) {
   const k = m.bangunweb && m.bangunweb.kind;
-  if (k) return String(k).toLowerCase().includes("video") ? "video" : String(k).toLowerCase().includes("audio") || String(k).toLowerCase().includes("music") ? "audio" : String(k).toLowerCase().includes("image") ? "image" : "text";
+  if (k) {
+    const s = String(k).toLowerCase();
+    return s.includes("video") ? "video" : s.includes("audio") || s.includes("music") ? "audio" : s.includes("image") ? "image" : "text";
+  }
   const out = ((m.architecture && m.architecture.output_modalities) || []).map(String);
   if (out.length && !out.includes("text")) {
     if (out.includes("video")) return "video";
@@ -20,30 +23,35 @@ function kindOf(m) {
 }
 
 export default async () => {
-  if (cache && Date.now() - cache.t < 5 * 60 * 1000) return json(200, cache.data);
+  if (cache && Date.now() - cache.t < 2 * 60 * 1000) return json(200, cache.data);
   const providers = await activeProviders();
-  let lastErr = "Belum ada provider aktif.";
-  for (const p of providers) {
-    try {
-      const r = await fetchWithTimeout(p.baseUrl + "/models", { headers: { Authorization: "Bearer " + p.apiKey } }, 12000);
-      if (!r.ok) {
-        lastErr = "HTTP " + r.status;
-        if (shouldFallback(r.status) || r.status === 404) continue;
+  if (!providers.length) return json(200, { models: [], pinned: [], error: "Belum ada provider aktif." });
+  const map = new Map();
+  const add = (m) => {
+    if (!m || !m.id || map.has(String(m.id))) return;
+    map.set(String(m.id), { id: String(m.id), name: String(m.display_name || m.name || ""), kind: kindOf(m) });
+  };
+  for (const p of providers) for (const id of p.models || []) add({ id });
+  let lastErr = "";
+  const live = providers.find((p) => !(p.models && p.models.length && p.modelsSource === "api")) || null;
+  if (live || map.size === 0) {
+    for (const p of providers) {
+      try {
+        const r = await fetchWithTimeout(p.baseUrl + "/models", { headers: { Authorization: "Bearer " + p.apiKey } }, 10000);
+        if (!r.ok) { lastErr = "HTTP " + r.status; continue; }
+        const j = await r.json();
+        (j.data || j.models || []).forEach(add);
         break;
+      } catch (e) {
+        lastErr = e && e.message ? e.message : "network error";
       }
-      const j = await r.json();
-      const list = (j.data || j.models || [])
-        .filter((m) => m && m.id)
-        .map((m) => ({ id: String(m.id), name: String(m.display_name || m.name || ""), kind: kindOf(m) }));
-      const pinned = providers.map((x) => x.model).filter(Boolean);
-      const data = { models: list, pinned: [...new Set(pinned)] };
-      cache = { t: Date.now(), data };
-      return json(200, data);
-    } catch (e) {
-      lastErr = e && e.message ? e.message : "network error";
     }
   }
-  return json(200, { models: [], pinned: [], error: lastErr });
+  const pinned = [...new Set(providers.map((x) => x.model).filter(Boolean))];
+  pinned.forEach((id) => add({ id }));
+  const data = { models: [...map.values()], pinned, error: map.size ? undefined : lastErr || "Model tidak ditemukan." };
+  cache = { t: Date.now(), data };
+  return json(200, data);
 };
 
 export const config = { path: "/api/models" };

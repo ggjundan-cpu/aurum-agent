@@ -1,8 +1,9 @@
 // Proxy streaming chat: injeksi system prompt wajib + auto-fallback/rotasi antar entry provider.
 // Berjalan di edge agar stream panjang tidak terpotong batas waktu fungsi biasa.
 import {
-  DEFAULT_MODEL,
   activeProviders,
+  isModelError,
+  modelFor,
   buildSystemMessages,
   errMessage,
   fetchWithTimeout,
@@ -44,7 +45,7 @@ export default async (req) => {
 
   for (let i = 0; i < providers.length; i++) {
     const p = providers[i];
-    const payload = { ...base, model: p.model || requested || DEFAULT_MODEL };
+    const payload = { ...base, model: modelFor(p, requested) };
     let note = "";
     const call = () =>
       fetchWithTimeout(
@@ -77,8 +78,12 @@ export default async (req) => {
       continue;
     }
 
-    if (!res.ok && shouldFallback(res.status) && i < providers.length - 1) {
+    if (!res.ok && i < providers.length - 1) {
       const t = await res.text().catch(() => "");
+      if (!shouldFallback(res.status) && !isModelError(res.status, t)) {
+        const h = { "x-dz-provider": encodeURIComponent(providerName(p, i)), "x-dz-model": encodeURIComponent(payload.model) };
+        return jsonError(res.status, errMessage(t) || `HTTP ${res.status}`, h);
+      }
       failures.push(`${providerName(p, i)}: HTTP ${res.status} ${errMessage(t)}`.trim());
       last = { status: res.status, text: t, headers: res.headers };
       continue;
