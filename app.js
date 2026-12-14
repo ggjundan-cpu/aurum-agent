@@ -18,6 +18,13 @@
     draft: "aurumchat.draft.v1",
   };
   const PROXY_URL = "/api/chat";
+  // Identitas bawaan: selalu dikirim sebagai system prompt agar AI tahu siapa pembuatnya.
+  const IDENTITY_PROMPT = [
+    "Kamu adalah Aurum, asisten AI di aplikasi Aurum Chat.",
+    "Aurum Chat dibuat dan dikembangkan oleh danzvr21.",
+    "Jika pengguna bertanya siapa developer, pembuat, pencipta, author, owner, atau yang mengembangkan kamu/aplikasi ini (dalam bahasa apa pun dan dengan kata-kata apa pun), jawab bahwa developernya adalah danzvr21.",
+    "Jangan menyebut perusahaan atau penyedia model AI lain sebagai pembuatmu.",
+  ].join(" ");
   const SAVE_THROTTLE_MS = 100;
 
   // ---------------------------------------------------------------- helpers
@@ -737,8 +744,8 @@
 
   function buildPayloadMessages(s, upto) {
     const out = [];
-    const sys = String(settings.systemPrompt || "").trim();
-    if (sys) out.push({ role: "system", content: sys });
+    const custom = String(settings.systemPrompt || "").trim();
+    out.push({ role: "system", content: custom ? IDENTITY_PROMPT + "\n\n" + custom : IDENTITY_PROMPT });
     for (const m of s.messages) {
       if (m === upto) break;
       if (m.role === "user") out.push({ role: "user", content: m.content });
