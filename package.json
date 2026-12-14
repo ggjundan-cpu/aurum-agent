@@ -1,5 +1,4 @@
 {
-  "name": "aurum-agent",
-  "private": true,
-  "dependencies": { "@netlify/blobs": "^8.1.0" }
+  "name": "aurum-chat",
+  "private": true
 }
