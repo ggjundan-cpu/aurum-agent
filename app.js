@@ -1,30 +1,33 @@
-/* Aurum Chat — klien chat AI statis dengan riwayat permanen di localStorage. */
+/* Dazxneltraz Agent — klien chat AI statis dengan riwayat permanen di localStorage. */
 (() => {
   "use strict";
 
   // ---------------------------------------------------------------- konstanta
   const DEFAULTS = Object.freeze({
-    baseUrl: "https://router.bangunweb.com/v1",
-    apiKey: "", // kosong = pakai kunci server lewat proxy Netlify (/api/chat)
     model: "bw-swift",
+    imageModel: "",
+    videoModel: "",
+    mode: "chat", // chat | image | video
     systemPrompt: "",
     thinking: false,
   });
   const LS = {
-    sessions: "aurumchat.sessions.v1",
-    current: "aurumchat.current.v1",
-    settings: "aurumchat.settings.v1",
-    models: "aurumchat.models.v1",
-    draft: "aurumchat.draft.v1",
+    sessions: "dz.sessions.v1",
+    current: "dz.current.v1",
+    settings: "dz.settings.v1",
+    models: "dz.models.v2",
+    draft: "dz.draft.v1",
   };
+  // Migrasi sekali dari kunci lama (Aurum Chat).
+  for (const [k, v] of Object.entries(LS)) {
+    const old = "aurumchat." + k + ".v1";
+    try { if (localStorage.getItem(v) === null && localStorage.getItem(old) !== null) localStorage.setItem(v, localStorage.getItem(old)); } catch { /* abaikan */ }
+  }
   const PROXY_URL = "/api/chat";
-  // Identitas bawaan: selalu dikirim sebagai system prompt agar AI tahu siapa pembuatnya.
-  const IDENTITY_PROMPT = [
-    "Kamu adalah Aurum, asisten AI di aplikasi Aurum Chat.",
-    "Aurum Chat dibuat dan dikembangkan oleh danzvr21.",
-    "Jika pengguna bertanya siapa developer, pembuat, pencipta, author, owner, atau yang mengembangkan kamu/aplikasi ini (dalam bahasa apa pun dan dengan kata-kata apa pun), jawab bahwa developernya adalah danzvr21.",
-    "Jangan menyebut perusahaan atau penyedia model AI lain sebagai pembuatmu.",
-  ].join(" ");
+  const APP = "Dazxneltraz Agent";
+  const MAX_IMG = 6;
+  const MAX_FILE_BYTES = 300 * 1024;
+  const TEXT_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|php|java|kt|kts|go|rs|c|h|cpp|hpp|cc|cs|swift|dart|lua|r|pl|scala|sh|bash|zsh|ps1|bat|html?|css|scss|sass|less|vue|svelte|astro|json|jsonc|ya?ml|toml|ini|env|xml|svg|md|mdx|txt|csv|tsv|sql|graphql|gql|proto|dockerfile|makefile|gradle|lock|log|conf|cfg|properties|tex)$/i;
   const SAVE_THROTTLE_MS = 100;
 
   // ---------------------------------------------------------------- helpers
@@ -173,7 +176,7 @@
   });
 
   const current = () => sessions.find((s) => s.id === currentId) || null;
-  const usesServerKey = () => !String(settings.apiKey || "").trim();
+  const usesServerKey = () => true;
 
   function makeTitle(text) {
     const clean = String(text)
@@ -426,7 +429,7 @@
     const s = current();
     elMessages.textContent = "";
     elTitle.textContent = s ? s.title : "Chat baru";
-    document.title = s ? `${s.title} · Aurum Chat` : "Aurum Chat";
+    document.title = s ? `${s.title} · ${APP}` : APP;
     if (!s || !s.messages.length) {
       renderEmpty();
       return;
@@ -745,7 +748,7 @@
   function buildPayloadMessages(s, upto) {
     const out = [];
     const custom = String(settings.systemPrompt || "").trim();
-    out.push({ role: "system", content: custom ? IDENTITY_PROMPT + "\n\n" + custom : IDENTITY_PROMPT });
+    if (custom) out.push({ role: "system", content: custom });
     for (const m of s.messages) {
       if (m === upto) break;
       if (m.role === "user") out.push({ role: "user", content: m.content });
@@ -824,13 +827,12 @@
 
   async function runStream(s, a, controller) {
     const viaProxy = usesServerKey();
-    const base = trimBase(settings.baseUrl) || DEFAULTS.baseUrl;
-    const url = viaProxy ? PROXY_URL : base + "/chat/completions";
+    const base = location.origin;
+    const url = PROXY_URL;
     const body = { model: a.model, messages: buildPayloadMessages(s, a), stream: true };
-    if (settings.thinking) body.reasoning_effort = "high";
+    if (settings.thinking) body.thinking = true;
     const headers = { "Content-Type": "application/json", Accept: "text/event-stream" };
-    if (!viaProxy) headers.Authorization = "Bearer " + String(settings.apiKey).trim();
-
+    
     const doFetch = () =>
       fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: controller.signal });
 
@@ -1029,14 +1031,13 @@
   let modelsLoading = null;
 
   async function loadModels(force) {
-    const base = trimBase(settings.baseUrl) || DEFAULTS.baseUrl;
+    const base = "proxy";
     if (!force && models && models.base === base && now() - models.t < 6 * 36e5) return models.list;
     if (modelsLoading) return modelsLoading;
     modelsLoading = (async () => {
       try {
         const headers = {};
-        if (!usesServerKey()) headers.Authorization = "Bearer " + String(settings.apiKey).trim();
-        const r = await fetch(base + "/models", { headers });
+                const r = await fetch("/api/models", { headers });
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
         const list = (j.data || j.models || [])
@@ -1044,7 +1045,7 @@
           .filter((m) => {
             const kind = m.bangunweb && m.bangunweb.kind;
             const out = (m.architecture && m.architecture.output_modalities) || [];
-            return kind !== "image" && !(out.length && !out.includes("text"));
+            return (m.kind || "text") === "text" && kind !== "image" && !(out.length && !out.includes("text"));
           })
           .map((m) => ({ id: m.id, name: m.display_name || m.name || "" }));
         models = { base, t: now(), list };
@@ -1159,17 +1160,9 @@
   // ---------------------------------------------------------------- pengaturan
   const dlg = $("#settings");
   function fillSettingsForm(src) {
-    $("#setBase").value = src.baseUrl;
-    $("#setKey").value = src.apiKey;
     $("#setModel").value = src.model;
     $("#setSystem").value = src.systemPrompt;
     $("#setThink").checked = !!src.thinking;
-    updateKeyHelp();
-  }
-  function updateKeyHelp() {
-    $("#keyHelp").textContent = $("#setKey").value.trim()
-      ? "Memakai API key kamu sendiri. Browser terhubung langsung ke Base URL di atas."
-      : "Kosong = memakai API key default yang tersimpan aman di server Netlify (tidak terlihat di browser), dengan Base URL default.";
   }
   function storageInfo() {
     let bytes = 0;
@@ -1196,12 +1189,6 @@
   $("#closeSettings").onclick = () => dlg.close();
   $("#cancelSettings").onclick = () => dlg.close();
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-  $("#setKey").addEventListener("input", updateKeyHelp);
-  $("#toggleKey").onclick = () => {
-    const k = $("#setKey");
-    k.type = k.type === "password" ? "text" : "password";
-    $("#toggleKey").textContent = k.type === "password" ? "Lihat" : "Sembunyi";
-  };
   $("#resetDefaults").onclick = () => {
     fillSettingsForm({ ...DEFAULTS });
     toast("Form diisi nilai default. Klik Simpan untuk menerapkan.");
@@ -1220,19 +1207,9 @@
   };
   $("#settingsForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const base = trimBase($("#setBase").value) || DEFAULTS.baseUrl;
-    try {
-      const u = new URL(base);
-      if (!/^https?:$/.test(u.protocol)) throw new Error();
-    } catch {
-      toast("Base URL tidak valid. Contoh: https://router.bangunweb.com/v1", "err");
-      $("#setBase").focus();
-      return;
-    }
-    const baseChanged = base !== trimBase(settings.baseUrl);
+    const baseChanged = false;
     settings = {
-      baseUrl: base,
-      apiKey: $("#setKey").value.trim(),
+      ...settings,
       model: $("#setModel").value.trim() || DEFAULTS.model,
       systemPrompt: $("#setSystem").value,
       thinking: $("#setThink").checked,
@@ -1247,20 +1224,18 @@
   // ---------------------------------------------------------------- export / import
   $("#exportBtn").onclick = () => {
     saveNow();
-    let includeKey = false;
-    if (settings.apiKey) includeKey = confirm("Sertakan API key kamu di file backup?\n\nOK = sertakan, Batal = tanpa API key.");
     const data = {
-      app: "aurum-chat",
+      app: "dazxneltraz-agent",
       version: 1,
       exportedAt: new Date().toISOString(),
-      settings: { ...settings, apiKey: includeKey ? settings.apiKey : "" },
+      settings,
       currentId,
       sessions,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `aurum-chat-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `dazxneltraz-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(a);
     a.click();
     a.remove();
@@ -1297,7 +1272,6 @@
         ...settings,
         ...Object.fromEntries(Object.entries(st).filter(([k]) => k in DEFAULTS)),
       };
-      if (!st.apiKey) settings.apiKey = settings.apiKey || "";
       settings.thinking = !!settings.thinking;
       saveSettings();
       models = null;
